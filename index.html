@@ -6,29 +6,25 @@
 <title>Sistema de Gestão Pro</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--primary:#22c55e;--danger:#ef4444}
-*{box-sizing:border-box}
-body{margin:0;font-family:Inter,Arial;background:var(--bg);color:#e5e7eb}
-header{padding:16px;text-align:center;background:#020617;font-weight:600}
+:root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--primary:#22c55e;--danger:#ef4444;--edit:#3b82f6}
+body{margin:0;font-family:Inter;background:var(--bg);color:#fff}
+header{padding:16px;text-align:center;background:#020617}
 nav{display:flex;gap:8px;padding:10px;background:#020617;flex-wrap:wrap}
-nav button{flex:1;padding:10px;border-radius:10px;border:none;background:#1f2937;color:#fff;cursor:pointer}
-nav button:hover{background:#374151}
-.container{padding:20px;max-width:1100px;margin:auto}
+nav button{flex:1;padding:10px;border:none;border-radius:8px;background:#1f2937;color:#fff}
+.container{padding:20px}
 section{display:none}
 .active{display:block}
-.card{background:var(--card);padding:15px;margin-bottom:10px;border-radius:12px}
-input,select{padding:10px;margin:5px 0;width:100%;border-radius:8px;border:none;background:#1f2937;color:#fff}
-button.action{background:var(--primary);color:#000;font-weight:600}
-button.delete{background:var(--danger)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.kpi{font-size:18px}
-.small{color:var(--muted);font-size:12px}
+.card{background:var(--card);padding:15px;margin-bottom:10px;border-radius:10px}
+input,select{width:100%;padding:10px;margin:5px 0;border:none;border-radius:8px;background:#1f2937;color:#fff}
+button{padding:8px;border:none;border-radius:8px;cursor:pointer;margin-right:5px}
+.action{background:var(--primary)}
+.delete{background:var(--danger)}
+.edit{background:var(--edit)}
 </style>
 </head>
 <body>
 <header>Sistema de Gestão Pro</header>
 <nav>
-<button onclick="show('dashboard')">Dashboard</button>
 <button onclick="show('produtos')">Produtos</button>
 <button onclick="show('estoque')">Estoque</button>
 <button onclick="show('vendas')">Vendas</button>
@@ -38,15 +34,7 @@ button.delete{background:var(--danger)}
 
 <div class="container">
 
-<section id="dashboard" class="active">
-<div class="grid">
-<div class="card kpi">💰 Lucro Total<br><span id="kpiLucro">R$0</span></div>
-<div class="card kpi">📦 Produtos<br><span id="kpiProdutos">0</span></div>
-<div class="card kpi">🛒 Vendas<br><span id="kpiVendas">0</span></div>
-</div>
-</section>
-
-<section id="produtos">
+<section id="produtos" class="active">
 <h3>Produtos</h3>
 <input id="nomeProduto" placeholder="Nome">
 <input id="custoProduto" type="number" placeholder="Custo">
@@ -77,11 +65,11 @@ button.delete{background:var(--danger)}
 </section>
 
 <section id="orcamento">
-<h3>Orçamento Inteligente</h3>
+<h3>Orçamento</h3>
 <input id="custo" type="number" placeholder="Custo material">
 <input id="tempo" type="number" placeholder="Horas">
 <input id="energia" type="number" placeholder="Energia/hora">
-<input id="margem" type="number" placeholder="Margem % (ex: 100)">
+<input id="margem" type="number" placeholder="Margem %">
 <button class="action" onclick="calcular()">Calcular</button>
 <p id="resultado"></p>
 </section>
@@ -109,12 +97,28 @@ document.getElementById(id).classList.add('active');
 }
 
 function addProduto(){
-let nome = nomeProduto.value;
-let custo = +custoProduto.value;
-let preco = +precoProduto.value;
-produtos.push({nome,custo,preco});
-estoque.push({nome,qtd:0});
+produtos.push({nome:nomeProduto.value,custo:+custoProduto.value,preco:+precoProduto.value});
+estoque.push({nome:nomeProduto.value,qtd:0});
 save();render();
+}
+
+function editarProduto(i){
+let novoNome = prompt('Novo nome:', produtos[i].nome);
+let novoPreco = prompt('Novo preço:', produtos[i].preco);
+if(novoNome && novoPreco){
+produtos[i].nome = novoNome;
+produtos[i].preco = +novoPreco;
+estoque[i].nome = novoNome;
+save();render();
+}
+}
+
+function deletarProduto(i){
+if(confirm('Excluir produto?')){
+produtos.splice(i,1);
+estoque.splice(i,1);
+save();render();
+}
 }
 
 function registrarVenda(){
@@ -131,6 +135,23 @@ save();render();
 }
 }
 
+function editarCliente(i){
+let novoNome = prompt('Novo nome:', clientes[i].nome);
+let novoContato = prompt('Novo contato:', clientes[i].contato);
+if(novoNome && novoContato){
+clientes[i].nome = novoNome;
+clientes[i].contato = novoContato;
+save();render();
+}
+}
+
+function deletarCliente(i){
+if(confirm('Excluir cliente?')){
+clientes.splice(i,1);
+save();render();
+}
+}
+
 function addCliente(){
 clientes.push({nome:nomeCliente.value,contato:contatoCliente.value});
 save();render();
@@ -143,14 +164,27 @@ resultado.innerText = `Custo R$${total.toFixed(2)} | Preço R$${preco.toFixed(2)
 }
 
 function render(){
-listaProdutos.innerHTML = produtos.map(p=>`<div class='card'>${p.nome} - R$${p.preco}</div>`).join('');
+listaProdutos.innerHTML = produtos.map((p,i)=>`
+<div class='card'>
+${p.nome} - R$${p.preco}
+<br>
+<button class='edit' onclick='editarProduto(${i})'>Editar</button>
+<button class='delete' onclick='deletarProduto(${i})'>Excluir</button>
+</div>`).join('');
+
 listaEstoque.innerHTML = estoque.map(e=>`<div class='card'>${e.nome} - ${e.qtd}</div>`).join('');
+
 listaVendas.innerHTML = vendas.map(v=>`<div class='card'>${v.nome} (${v.qtd}) - Lucro R$${v.lucro}</div>`).join('');
-listaClientes.innerHTML = clientes.map(c=>`<div class='card'>${c.nome} - ${c.contato}</div>`).join('');
+
+listaClientes.innerHTML = clientes.map((c,i)=>`
+<div class='card'>
+${c.nome} - ${c.contato}
+<br>
+<button class='edit' onclick='editarCliente(${i})'>Editar</button>
+<button class='delete' onclick='deletarCliente(${i})'>Excluir</button>
+</div>`).join('');
+
 produtoVenda.innerHTML = produtos.map(p=>`<option>${p.nome}</option>`).join('');
-kpiLucro.innerText = `R$${lucroTotal}`;
-kpiProdutos.innerText = produtos.length;
-kpiVendas.innerText = vendas.length;
 }
 
 render();
