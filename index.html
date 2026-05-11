@@ -7,11 +7,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0f172a;--card:#111827;--muted:#94a3b8;--primary:#22c55e;--danger:#ef4444;--edit:#3b82f6}
-body{margin:0;font-family:Inter;background:var(--bg);color:#fff}
-header{padding:16px;text-align:center;background:#020617}
-nav{display:flex;gap:8px;padding:10px;background:#020617;flex-wrap:wrap}
-nav button{flex:1;padding:10px;border:none;border-radius:8px;background:#1f2937;color:#fff}
-.container{padding:20px}
+body{margin:0;font-family:Inter;background:var(--bg);color:#fff;display:flex}
+.sidebar{width:220px;background:#020617;height:100vh;padding:10px;position:fixed}
+.sidebar button{width:100%;margin-bottom:8px;padding:10px;border:none;border-radius:8px;background:#1f2937;color:#fff;cursor:pointer}
+.sidebar button:hover{background:#374151}
+.main{margin-left:230px;width:100%;padding:20px}
 section{display:none}
 .active{display:block}
 .card{background:var(--card);padding:15px;margin-bottom:10px;border-radius:10px}
@@ -23,16 +23,16 @@ button{padding:8px;border:none;border-radius:8px;cursor:pointer;margin-right:5px
 </style>
 </head>
 <body>
-<header>Sistema de Gestão Pro</header>
-<nav>
+
+<div class="sidebar">
 <button onclick="show('produtos')">Produtos</button>
 <button onclick="show('estoque')">Estoque</button>
 <button onclick="show('vendas')">Vendas</button>
 <button onclick="show('clientes')">Clientes</button>
 <button onclick="show('orcamento')">Orçamento</button>
-</nav>
+</div>
 
-<div class="container">
+<div class="main">
 
 <section id="produtos" class="active">
 <h3>Produtos</h3>
@@ -102,52 +102,23 @@ estoque.push({nome:nomeProduto.value,qtd:0});
 save();render();
 }
 
-function editarProduto(i){
-let novoNome = prompt('Novo nome:', produtos[i].nome);
-let novoPreco = prompt('Novo preço:', produtos[i].preco);
-if(novoNome && novoPreco){
-produtos[i].nome = novoNome;
-produtos[i].preco = +novoPreco;
-estoque[i].nome = novoNome;
+function alterarEstoque(i,valor){
+estoque[i].qtd += valor;
+if(estoque[i].qtd < 0) estoque[i].qtd = 0;
 save();render();
-}
-}
-
-function deletarProduto(i){
-if(confirm('Excluir produto?')){
-produtos.splice(i,1);
-estoque.splice(i,1);
-save();render();
-}
 }
 
 function registrarVenda(){
 let nome = produtoVenda.value;
 let qtd = +quantidadeVenda.value;
 let p = produtos.find(x=>x.nome==nome);
-let e = estoque.find(x=>x.nome==nome);
-if(p && e){
-e.qtd -= qtd;
+let i = estoque.findIndex(x=>x.nome==nome);
+if(p && i > -1){
+estoque[i].qtd -= qtd;
+if(estoque[i].qtd < 0) estoque[i].qtd = 0;
 let lucro = (p.preco-p.custo)*qtd;
 lucroTotal += lucro;
 vendas.push({nome,qtd,lucro});
-save();render();
-}
-}
-
-function editarCliente(i){
-let novoNome = prompt('Novo nome:', clientes[i].nome);
-let novoContato = prompt('Novo contato:', clientes[i].contato);
-if(novoNome && novoContato){
-clientes[i].nome = novoNome;
-clientes[i].contato = novoContato;
-save();render();
-}
-}
-
-function deletarCliente(i){
-if(confirm('Excluir cliente?')){
-clientes.splice(i,1);
 save();render();
 }
 }
@@ -164,25 +135,21 @@ resultado.innerText = `Custo R$${total.toFixed(2)} | Preço R$${preco.toFixed(2)
 }
 
 function render(){
-listaProdutos.innerHTML = produtos.map((p,i)=>`
-<div class='card'>
-${p.nome} - R$${p.preco}
-<br>
-<button class='edit' onclick='editarProduto(${i})'>Editar</button>
-<button class='delete' onclick='deletarProduto(${i})'>Excluir</button>
-</div>`).join('');
+listaProdutos.innerHTML = produtos.map(p=>`<div class='card'>${p.nome} - R$${p.preco}</div>`).join('');
 
-listaEstoque.innerHTML = estoque.map(e=>`<div class='card'>${e.nome} - ${e.qtd}</div>`).join('');
+listaEstoque.innerHTML = estoque.map((e,i)=>`
+<div class='card'>
+${e.nome} - Qtd: ${e.qtd}
+<br>
+<button onclick='alterarEstoque(${i},1)'>+1</button>
+<button onclick='alterarEstoque(${i},5)'>+5</button>
+<button onclick='alterarEstoque(${i},-1)'>-1</button>
+<button onclick='alterarEstoque(${i},-5)'>-5</button>
+</div>`).join('');
 
 listaVendas.innerHTML = vendas.map(v=>`<div class='card'>${v.nome} (${v.qtd}) - Lucro R$${v.lucro}</div>`).join('');
 
-listaClientes.innerHTML = clientes.map((c,i)=>`
-<div class='card'>
-${c.nome} - ${c.contato}
-<br>
-<button class='edit' onclick='editarCliente(${i})'>Editar</button>
-<button class='delete' onclick='deletarCliente(${i})'>Excluir</button>
-</div>`).join('');
+listaClientes.innerHTML = clientes.map(c=>`<div class='card'>${c.nome} - ${c.contato}</div>`).join('');
 
 produtoVenda.innerHTML = produtos.map(p=>`<option>${p.nome}</option>`).join('');
 }
